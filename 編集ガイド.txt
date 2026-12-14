@@ -1,0 +1,51 @@
+独走　Three.js r180　編集ガイド
+
+展開したGoalThreeフォルダで作業します。再生成すると同名のファイルを更新します。保管したい版は別名で保存してください。
+
+1　プレビュー
+ターミナルでこのフォルダに移動し、次を実行します。
+
+python3 -m http.server 8123 --bind 127.0.0.1 --directory Web
+
+Chromeで http://127.0.0.1:8123/ を開きます。サーバーの停止はControl+Cです。同梱したThree.jsのライセンスはWeb/vendor/THREE-LICENSE.txtにあります。
+
+2　編集箇所
+Web/scene.js　シーン、照明、足元の影、ネットの揺れ、カメラとレンズ。drawのframeは0〜833、単位は60分の1秒です。ブラウザ用とMP4用でシーンを共有します。
+Web/player.js　再生、音声同期、角度変更、章、ピッチ図。ピッチ図は主な接触点を結んだ略図です。
+Web/index.html、Web/style.css　画面の構成と配色
+Web/Data/stadium.bin　ピッチ、ゴール、観客席。観客は段ごとに配置した立ち姿を得点に合わせて切り替えます。
+Web/Data/squad.bin　ボールと選手20人のメッシュ、各関節の動き
+Web/Data/camera.bin　カメラの位置、向き、レンズ倍率
+Web/Mix.wav　プレーヤーと動画に共通の音声。48kHz、ステレオで13.9秒です。
+Scripts/titles.py　冒頭の文字と表紙
+Delivery/Review　動きの参照用CSV。右足のシュートは701コマ、ライン通過は736コマ、ネット接触は744コマです。
+
+3　HTMLにまとめる
+Node.js、npmとPython 3を使用します。初回のnpm ciはパッケージ取得にネット接続が必要です。
+
+npm ci
+python3 Scripts/standalone.py
+
+Delivery/Goal_Three.htmlができます。これだけでオフライン再生できます。配布用HTMLは更新のたびに作り直してください。
+
+4　MP4の再書き出し
+macOS、Google Chrome、FFmpeg・ffprobe、Python 3.12を使用しました。タイトルはmacOSのヒラギノ角ゴシックとAvenir Nextで作ります。ターミナルで次を実行してください。
+
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r Source/requirements.txt
+zsh Scripts/render.zsh
+
+この処理は一時的に127.0.0.1のサーバーを起動し、Chromeの独立した一時プロファイルでThree.jsを描画します。QA/Framesに連番を保存し、QA/master.mp4を経てDeliveryに本編、編集用動画、表紙、検査結果を書き出します。中断後に同じ設定で再開するには --resume を付けます。シーンを変えた場合は先頭から再実行してください。
+特定のコマだけを見る例
+python Scripts/capture.py --frames 31,385,701,736 --width 540 --dir QA/Test
+
+5　形状、走路、音まで作り直す場合
+Source/motion.pyは走路と視点、pose.pyは関節、shapes.pyは形状、Scripts/squad.pyとstadium.pyは素材生成、writer.pyはバイナリの書き出しを担当します。Python側では左右・奥行き・高さをメートル単位で扱い、メッシュの保存時に奥行き・左右・高さの順でcmに変換します。Three.jsではXが右、Yが上、−Zが攻撃方向です。カメラデータはメートル単位のままです。
+上記のPython環境を有効にしてから必要な箇所だけ実行します。
+
+zsh Scripts/geometry.zsh
+python Source/sound.py
+cp Delivery/Edit/Mix.wav Web/Mix.wav
+
+変更を反映するにはHTMLか動画を再書き出しします。動作の時刻を変更した場合、Web/player.jsの略図と章、Delivery/Review/Timeline.csvの注釈も合わせてください。書き出しは全834コマを前提としています。

@@ -1,0 +1,8 @@
+*.bin binary
+*.png binary
+*.jpg binary
+*.wav binary
+*.mp4 binary
+*.zip binary
+Delivery/Goal_Three.html binary
+Web/vendor/*.min.js -diff

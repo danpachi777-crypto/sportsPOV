@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071119">
+  <title>独走 ｜ 背番号7の視点</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-state="loading">
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 3.8c0-.86.94-1.38 1.65-.94l12.2 8.2a1.1 1.1 0 0 1 0 1.88l-12.2 8.2c-.71.44-1.65-.08-1.65-.94Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.3 8a8.7 8.7 0 1 1-.6 6M4 2.8V8h5.2"/></symbol>
+    <symbol id="i-center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle fill="currentColor" stroke="none" cx="12" cy="12" r="2.1"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h3.7L12 4.7v14.6L6.7 15H3ZM15.7 8.3a5.6 5.6 0 0 1 0 7.4m2.8-10.1a9.4 9.4 0 0 1 0 12.8"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h3.7L12 4.7v14.6L6.7 15H3ZM16 9.5l5 5m0-5-5 5"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3.5 9V4h5M20.5 9V4h-5M3.5 15v5h5m12-5v5h-5"/></symbol>
+    <symbol id="i-contract" viewBox="0 0 24 24"><path d="M8.5 4v5h-5m12-5v5h5m-12 11v-5h-5m12 5v-5h5"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M8.7 5.4 12 2l3.3 3.4m-6.6 13.2L12 22l3.3-3.4M5.4 8.7 2 12l3.4 3.3m13.2-6.6L22 12l-3.4 3.3"/></symbol>
+  </svg>
+  <main>
+    <header class="intro">
+      <div class="eyebrow"><i class="stripes"></i> SOLO RUN</div>
+      <h1>独走</h1>
+      <p class="byline">背番号<span>7</span>の視点</p>
+      <div class="credit">CG再現 <b></b> THREE.JS</div>
+      <section class="help" aria-label="視点の操作">
+        <p><svg><use href="#i-move"/></svg>ドラッグで視点移動</p>
+        <p><svg><use href="#i-center"/></svg>ダブルクリックで正面に戻る</p>
+      </section>
+    </header>
+    <section id="player" aria-label="一人称視点のプレーヤー">
+      <div class="screen">
+        <canvas id="film" width="540" height="960" aria-label="ボールを受けてからゴールするまでの一人称CG映像"></canvas>
+        <div class="mobile-title"><i class="stripes"></i><b>独走</b><span>背番号7の視点</span><small>CG再現</small></div>
+        <div id="loading" role="status">
+          <div class="load-mark">07</div>
+          <div class="loadline"><span id="loadtext">読み込み中</span><span id="loadpercent">0%</span></div>
+          <div class="track"><i id="loadfill"></i></div>
+        </div>
+        <div id="error" hidden role="alert">
+          <strong>映像を読み込めませんでした</strong>
+          <p>WebGL 2に対応したブラウザで、もう一度お試しください。</p>
+          <button id="retry">再読み込み</button>
+        </div>
+        <button id="start" aria-label="再生" disabled><svg><use href="#i-play"/></svg></button>
+        <div class="mobile-hint"><svg><use href="#i-move"/></svg>ドラッグで視点移動</div>
+      </div>
+      <div class="controls">
+        <div class="timeline">
+          <div class="rail"><div id="progress"></div><i id="thumb"></i></div>
+          <input disabled type="range" id="seek" aria-label="再生位置" min="0" max="834" step="0.1" value="0">
+        </div>
+        <div class="toolbar">
+          <button id="play" title="再生（スペース）" aria-label="再生" disabled><svg><use href="#i-play"/></svg></button>
+          <output id="time" aria-live="off"><span id="elapsed">0:00.0</span><span class="total"> / 0:13.9</span></output>
+          <button id="speed" title="スロー再生（S）" aria-label="スロー再生" aria-pressed="false" disabled>1×</button>
+          <button id="quality" title="720pで表示" aria-label="720pで表示" aria-pressed="false" disabled>540p</button>
+          <button id="reset" title="視点を戻す（R）" aria-label="視点を戻す" disabled><svg><use href="#i-center"/></svg></button>
+          <button id="mute" title="消音（M）" aria-label="消音" aria-pressed="false" disabled><svg><use href="#i-sound"/></svg></button>
+          <button id="full" title="全画面（F）" aria-label="全画面" disabled><svg><use href="#i-expand"/></svg></button>
+        </div>
+      </div>
+      <audio id="audio" preload="auto" playsinline></audio>
+    </section>
+    <aside class="tactics">
+      <div class="map-head"><span>ボールの軌道</span><i></i></div>
+      <svg class="pitch" viewBox="-36 -55 72 110" aria-hidden="true">
+        <defs>
+          <pattern id="strips" width="70" height="12" patternUnits="userSpaceOnUse">
+            <rect width="70" height="6" fill="#ffffff" opacity=".024"/>
+          </pattern>
+        </defs>
+        <rect x="-34" y="-52.5" width="68" height="105" fill="#0f222b"/>
+        <rect x="-34" y="-52.5" width="68" height="105" fill="url(#strips)"/>
+        <g fill="none" stroke="#829da8" stroke-opacity=".61" stroke-width=".38">
+          <rect x="-34" y="-52.5" width="68" height="105"/>
+          <path d="M-34 0H34M-20.16-52.5V-36h40.32v-16.5M-9.16-52.5V-47H9.16v-5.5M-3.66-52.5v-2h7.32v2M-20.16 52.5V36h40.32v16.5M-9.16 52.5V47H9.16v5.5M-3.66 52.5v2h7.32v-2M-7.31-36a9.15 9.15 0 0 0 14.62 0M-7.31 36a9.15 9.15 0 0 1 14.62 0"/>
+          <circle r="9.15"/>
+          <path stroke-width="1.3" stroke-linecap="round" d="M0 0h.01M0-41.5h.01M0 41.5h.01"/>
+        </g>
+        <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path id="route" stroke="#d9eef0" opacity=".52" stroke-width=".74" stroke-dasharray="1.3 2.2"/>
+          <path id="trail" stroke="currentColor" stroke-width="1.05"/>
+        </g>
+        <g id="dot"><circle r="4.5" fill="currentColor" opacity=".2"/><circle r="2" stroke="#06171d" stroke-width=".46" fill="currentColor"/></g>
+      </svg>
+      <nav aria-label="シーンを選ぶ">
+        <button disabled data-frame="0"><span>ボールを受ける</span><time>0:00</time></button>
+        <button disabled data-frame="385"><span>中央突破</span><time>0:06</time></button>
+        <button disabled data-frame="670"><span>シュート</span><time>0:11</time></button>
+      </nav>
+    </aside>
+  </main>
+  <script type="module" src="./player.js"></script>
+</body>
+</html>

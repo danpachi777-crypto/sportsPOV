@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><title>Three.js film</title>
+<canvas id="screen"></canvas>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+const cfg = @CONFIG@;
+const canvas = document.getElementById('screen');
+canvas.width = cfg.width; canvas.height = cfg.height;
+async function send(path, body) {
+  const response = await fetch(cfg.route + path, {method:'POST', body});
+  if (!response.ok) throw new Error('Capture server: ' + response.status);
+}
+const describe = e => String(e?.stack || e);
+let stopped = false;
+function fail(e) {
+  if(stopped) return;
+  stopped = true;
+  send('error', describe(e).slice(0, 32000)).catch(()=>{});
+}
+window.addEventListener('error', e=>fail(e.error || e.message));
+window.addEventListener('unhandledrejection', e=>fail(e.reason));
+canvas.addEventListener('webglcontextlost', ()=>fail('WebGL context lost'));
+console.error = (...args)=>fail(args.map(describe).join(' '));
+console.warn = (...args)=>{
+  const message = args.map(describe).join(' ').slice(0, 16000);
+  if (/shader.*error|compile failed/i.test(message)) fail(message);
+  else send('log', message).catch(()=>{});
+};
+function adapter(gl) {
+  if (!gl) throw new Error('WebGL2 unavailable');
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  return gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+}
+try {
+  const {createFilm} = await import('./scene.js');
+  let stage = -1;
+  const film = await createFilm(canvas, {
+    quality:cfg.quality, samples:cfg.samples, onProgress:f=>{
+      const next = Math.floor(+f*4);
+      if (next > stage && next <= 4) {
+        stage = next;
+        send('log', 'Loading ' + Math.round(100*f) + '%').catch(()=>{});
+      }
+    }
+  });
+  const gl = canvas.getContext('webgl2');
+  await send('log', 'WebGL2 renderer: ' + adapter(gl));
+  const mime = cfg.poster ? 'image/png' : 'image/jpeg';
+  for (const index of cfg.frames) {
+    if (stopped) break;
+    film.draw(index, {poster:cfg.poster});
+    if(stopped) break;
+    if(canvas.width!==cfg.width || canvas.height!==cfg.height) {
+      throw new Error('Unexpected canvas size ' + canvas.width + 'x' + canvas.height);
+    }
+    const blob = await new Promise(resolve=>canvas.toBlob(resolve, mime, .98));
+    if(!blob || blob.type!==mime) throw new Error('toBlob failed at frame ' + index);
+    if (!stopped) await send('frame/' + index, blob);
+  }
+  if(!stopped) await send('done', 'OK');
+} catch(e) { fail(e); }
+</script>
